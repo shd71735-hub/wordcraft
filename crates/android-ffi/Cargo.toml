@@ -1,0 +1,40 @@
+[package]
+name = "wordcraft-android-ffi"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Headless Android JNI/FFI bridge for the WordCraft document, layout, and rendering engine"
+
+[lib]
+name = "wordcraft_android_ffi"
+crate-type = ["cdylib", "rlib"]
+
+[lints.rust]
+# JNI entry points require #[unsafe(no_mangle)] in Rust 2024 edition; keep all unsafe strictly
+# confined to the thin JNI boundary while L0-L4 core crates remain forbid(unsafe_code).
+unsafe_code = "allow"
+unsafe_op_in_unsafe_fn = "deny"
+
+[lints.clippy]
+cognitive_complexity = "deny"
+wildcard_imports = "deny"
+dbg_macro = "warn"
+todo = "warn"
+too_many_arguments = "deny"
+
+[dependencies]
+wordcraft-doc = { workspace = true }
+wordcraft-docx = { workspace = true }
+wordcraft-engine = { workspace = true }
+wordcraft-fonts = { workspace = true }
+wordcraft-geom = { workspace = true }
+wordcraft-layout = { workspace = true }
+wordcraft-pdf = { workspace = true }
+wordcraft-render = { workspace = true }
+log = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni = { workspace = true }

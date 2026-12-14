@@ -43,6 +43,7 @@ craft-font-catalog = { git = "https://github.com/storytold/craft-libs", rev = "8
 craft-ssip = { git = "https://github.com/storytold/craft-libs", rev = "823197fcff9ec689f6e09abca9d6976f64f06f84", version = "=0.1.0" }
 wordcraft-engine = { path = "crates/engine" }
 wordcraft-mcp = { path = "crates/mcp" }
+wordcraft-android-ffi = { path = "crates/android-ffi" }
 wordcraft-zotero = { path = "crates/zotero" }
 wordcraft-control-key = { path = "crates/control-key" }
 wordcraft-ui-egui = { path = "crates/ui-egui" }
@@ -128,6 +129,7 @@ zeroize = "1"
 # Unix open flags (O_NONBLOCK for the engine's checked file reads, #3666); already in the lock as a
 # dependency of other crates.
 libc = "0.2"
+jni = "0.21"
 
 # time
 

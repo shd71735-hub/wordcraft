@@ -1,0 +1,50 @@
+{
+  "expo": {
+    "name": "WordCraft",
+    "slug": "wordcraft-mobile",
+    "version": "0.21.0",
+    "scheme": "wordcraft",
+    "orientation": "default",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "extra": {
+      "supportsRTL": true,
+      "forcesRTL": false
+    },
+    "android": {
+      "package": "ai.storyteller.wordcraft.mobile",
+      "versionCode": 1,
+      "softwareKeyboardLayoutMode": "resize",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "category": [
+            "DEFAULT",
+            "BROWSABLE"
+          ],
+          "data": [
+            {
+              "mimeType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            },
+            {
+              "mimeType": "application/msword"
+            },
+            {
+              "mimeType": "application/rtf"
+            },
+            {
+              "mimeType": "application/vnd.oasis.opendocument.text"
+            }
+          ]
+        }
+      ]
+    },
+    "plugins": [
+      "expo-router",
+      "./plugins/withAbiSplits"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
