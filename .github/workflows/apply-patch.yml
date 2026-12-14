@@ -1,0 +1,104 @@
+name: Apply Delta Patch
+
+on:
+  push:
+    paths:
+      - 'update-patch.zip'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: apply-patch-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  apply-patch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verify update-patch.zip exists
+        id: check
+        run: |
+          if [ ! -f "update-patch.zip" ]; then
+            echo "No update-patch.zip found at repository root; nothing to apply."
+            echo "has_patch=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "has_patch=true" >> "$GITHUB_OUTPUT"
+          echo "=== Archive contents ==="
+          unzip -l update-patch.zip
+
+      - name: Warn if workflow files are bundled in archive
+        if: steps.check.outputs.has_patch == 'true'
+        run: |
+          WORKFLOW_ENTRIES=$(unzip -Z1 update-patch.zip | grep '^\.github/workflows/' || true)
+          if [ -n "$WORKFLOW_ENTRIES" ]; then
+            echo "::warning::update-patch.zip contains .github/workflows/ files that GITHUB_TOKEN cannot push. Skipping those entries during unpack; please update them manually via GitHub Web UI:"
+            echo "$WORKFLOW_ENTRIES"
+          fi
+
+      - name: Extract update-patch.zip over repository root
+        if: steps.check.outputs.has_patch == 'true'
+        run: |
+          # Exclude .github/workflows/* so default GITHUB_TOKEN push never fails with workflow permission errors.
+          unzip -o update-patch.zip -x ".github/workflows/*"
+
+      - name: Process DELETED_FILES.txt and clean up archive
+        if: steps.check.outputs.has_patch == 'true'
+        run: |
+          if [ -f "DELETED_FILES.txt" ]; then
+            echo "=== Deleting files listed in DELETED_FILES.txt ==="
+            while IFS= read -r raw_line || [ -n "$raw_line" ]; do
+              line=$(echo "$raw_line" | tr -d '\r' | xargs)
+              [ -z "$line" ] && continue
+              case "$line" in
+                \#*) continue ;;
+                .github/workflows/*)
+                  echo "::warning::Skipping deletion of workflow file $line (must be deleted manually)."
+                  continue
+                  ;;
+              esac
+              if [ -e "$line" ]; then
+                git rm -rf --ignore-unmatch "$line" || rm -rf "$line"
+                echo "Deleted: $line"
+              else
+                echo "Already absent: $line"
+              fi
+            done < DELETED_FILES.txt
+            rm -f DELETED_FILES.txt
+          fi
+          rm -f update-patch.zip
+
+      - name: Commit and push applied patch
+        if: steps.check.outputs.has_patch == 'true'
+        id: commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No repository changes after applying patch."
+            echo "pushed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git commit -m "chore(patch): apply update-patch.zip"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Trigger Android CI build workflow
+        if: steps.commit.outputs.pushed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -f ".github/workflows/android-ci-build.yml" ]; then
+            gh workflow run android-ci-build.yml --ref "${GITHUB_REF_NAME}" || \
+              echo "::notice::Could not auto-dispatch android-ci-build.yml; run it manually from the Actions tab."
+          fi
